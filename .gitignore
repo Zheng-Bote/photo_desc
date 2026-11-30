@@ -1,0 +1,9 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+
+# Spin / WebAssembly
+.spin/
+
+# macOS
+.DS_Store
