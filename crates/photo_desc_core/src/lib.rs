@@ -66,6 +66,30 @@ mod tests {
         assert_eq!(parsed.detected_animals, vec!["Eine Taube auf dem Pflaster"]);
         assert_eq!(parsed.detected_text, vec!["Pariser Platz"]);
         assert_eq!(parsed.keywords.len(), 4);
+
+        // Verify resilient deserialization when a VLM returns arrays for string fields or strings for array fields.
+        let vlm_variant_json = r#"
+        {
+            "description": ["Ein historisches Gebäude", "mit Turm."],
+            "detected_people": "Keine Personen sichtbar",
+            "detected_animals": [],
+            "location": ["Altstadt", "Europa"],
+            "landmarks": "Rathaus",
+            "architecture": ["Gotik", "Backstein"],
+            "vegetation": "Bäume im Hintergrund",
+            "weather": ["Bewölkt", "Trocken"],
+            "time_of_day": ["Nachmittag"],
+            "detected_text": [{"text": "Eingang"}],
+            "keywords": ["altstadt", "gotik"]
+        }
+        "#;
+        let coerced =
+            parse_photo_analysis_json(vlm_variant_json).expect("variant VLM JSON should coerce");
+        assert_eq!(coerced.description, "Ein historisches Gebäude mit Turm.");
+        assert_eq!(coerced.location.as_deref(), Some("Altstadt, Europa"));
+        assert_eq!(coerced.architecture.as_deref(), Some("Gotik, Backstein"));
+        assert_eq!(coerced.detected_people, vec!["Keine Personen sichtbar"]);
+        assert_eq!(coerced.detected_text, vec!["Eingang"]);
     }
 
     // photo-analysis-mvp AC-2: Deterministic VLM filtering and memory-tier model selection
