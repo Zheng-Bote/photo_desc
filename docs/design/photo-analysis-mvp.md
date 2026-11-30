@@ -4,6 +4,7 @@ status: active
 archive-after:
 touches:
   - .gitignore
+  - Makefile
   - README.md
   - CHANGELOG.md
   - NOTICE

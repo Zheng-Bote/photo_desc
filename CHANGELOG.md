@@ -25,8 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CLI options `--image`, `--inspect-only`, `--model`, `--max-dimension`, and `--ollama-url`.
 - **`photo_desc_spin` Crate (Spin / Wasmtime Adapter):**
   - WebAssembly-safe request builder (`build_spin_analysis_request`) and response validator (`finalize_spin_analysis_response`) wrapping `photo_desc_core` (`AC-5`).
-- **Project Documentation:**
+- **Project Documentation & Build Automation:**
   - Added English `README.md`, `CHANGELOG.md`, and Apache-2.0 `NOTICE`.
+  - Added `Makefile` for building macOS native (`arm64` / `x86_64`), macOS Universal 2 (`lipo`), and WebAssembly (`wasm32-wasip2`) binaries into `dist/`, with pre-structured targets for Linux (`x86_64` / `arm64`).
 
 ### Fixed
 - **Resilient VLM JSON Deserialization (#3, #4):**

@@ -76,7 +76,17 @@ photo_desc/
 ### Build & Run Tests
 
 ```bash
-cargo test
+# Run all workspace unit tests
+make test
+
+# Build release binaries for macOS (into dist/macos-arm64/ or dist/macos-x86_64/) and WASM (into dist/wasm/)
+make all
+
+# Build only macOS native binaries
+make build-macos
+
+# Build macOS Universal 2 (arm64 + x86_64) binary via lipo
+make build-macos-universal
 ```
 
 ### Usage (`photo_desc_cli`)
