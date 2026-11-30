@@ -4,6 +4,11 @@ status: active
 archive-after:
 touches:
   - .gitignore
+  - Makefile
+  - README.md
+  - CHANGELOG.md
+  - NOTICE
+  - docs/img/**
   - Cargo.toml
   - Cargo.lock
   - crates/photo_desc_core/**
