@@ -5,5 +5,9 @@
 # Spin / WebAssembly
 .spin/
 
+# Local test data & IDE state
+/data/
+/.gemini/
+
 # macOS
 .DS_Store

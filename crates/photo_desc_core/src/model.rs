@@ -2,7 +2,8 @@
 
 //! Core data models and error types for photo description and Ollama VLM interaction.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 use thiserror::Error;
 
 /// Domain error types for `photo_desc_core`.
@@ -24,50 +25,115 @@ pub enum PhotoDescError {
     JsonError(#[from] serde_json::Error),
 }
 
+/// Converts an arbitrary [`serde_json::Value`] into a flat list of non-empty strings.
+fn value_to_string_list(val: &Value) -> Vec<String> {
+    match val {
+        Value::Null => Vec::new(),
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                Vec::new()
+            } else {
+                vec![trimmed.to_string()]
+            }
+        }
+        Value::Bool(b) => vec![b.to_string()],
+        Value::Number(n) => vec![n.to_string()],
+        Value::Array(arr) => arr.iter().flat_map(value_to_string_list).collect(),
+        Value::Object(map) => {
+            let mut items = Vec::new();
+            for (k, v) in map {
+                let sub = value_to_string_list(v);
+                if !sub.is_empty() {
+                    if map.len() == 1 {
+                        items.extend(sub);
+                    } else {
+                        items.push(format!("{k}: {}", sub.join(", ")));
+                    }
+                }
+            }
+            items
+        }
+    }
+}
+
+/// Resilient deserializer for required string fields (accepts string, array of strings, or object).
+fn deserialize_flexible_string<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let val = Value::deserialize(deserializer)?;
+    Ok(value_to_string_list(&val).join(" "))
+}
+
+/// Resilient deserializer for optional string fields (accepts string, array of strings, object, or null).
+fn deserialize_flexible_opt_string<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let val = Value::deserialize(deserializer)?;
+    let list = value_to_string_list(&val);
+    if list.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(list.join(", ")))
+    }
+}
+
+/// Resilient deserializer for string list fields (accepts array of strings/objects, single string, or null).
+fn deserialize_flexible_vec_string<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let val = Value::deserialize(deserializer)?;
+    Ok(value_to_string_list(&val))
+}
+
 /// Structured photo analysis output matching all required visual categories and keywords.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhotoAnalysis {
     /// Detailed description of the entire photo scene.
+    #[serde(default, deserialize_with = "deserialize_flexible_string")]
     pub description: String,
 
     /// Detected persons, their appearance, or activities.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub detected_people: Vec<String>,
 
     /// Detected animals and their activities.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub detected_animals: Vec<String>,
 
     /// Estimated or recognizable location / environment type.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_opt_string")]
     pub location: Option<String>,
 
     /// Recognizable sights, monuments, or landmarks.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub landmarks: Vec<String>,
 
     /// Architectural style and building characteristics.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_opt_string")]
     pub architecture: Option<String>,
 
     /// Recognizable vegetation, plants, and flora.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub vegetation: Vec<String>,
 
     /// Weather conditions visible in the photo.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_opt_string")]
     pub weather: Option<String>,
 
     /// Time of day or lighting condition.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_opt_string")]
     pub time_of_day: Option<String>,
 
     /// Visible texts, signs, or inscriptions (OCR).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub detected_text: Vec<String>,
 
     /// Structured keywords for indexing and cataloging.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_flexible_vec_string")]
     pub keywords: Vec<String>,
 }
 

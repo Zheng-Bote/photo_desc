@@ -3,6 +3,7 @@ feature: photo-analysis-mvp
 status: active
 archive-after:
 touches:
+  - .gitignore
   - Cargo.toml
   - Cargo.lock
   - crates/photo_desc_core/**
