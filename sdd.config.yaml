@@ -28,8 +28,9 @@ artifacts:
   initiative: "docs/initiative.md"
 
 tests:
-  # Leer = Fallback-Liste aus dem Handbuch (SDD-022), z. B. **/*_test.go, **/*.spec.ts.
-  include: []
+  include:
+    - "crates/**/tests/**/*.rs"
+    - "crates/**/src/**/*.rs"
 
 thresholds:
   # Layer des Projekts als Pfad-Globs:
